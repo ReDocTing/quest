@@ -539,11 +539,13 @@ async function renderDigest() {
     body += dgSec("classics", "每日经典 / 热门", classics.length, [...classics].sort((a, b) => order(a) - order(b)).map((c) => {
       const meta = [esc(c.authors || ""), c.year ? esc(c.year) : "", esc(c.venue || ""), c.code_url ? extLink("代码", c.code_url) : ""].filter(Boolean).join(" · ");
       const row = (k, v) => (v ? `<p><strong>${k}</strong>　${esc(v)}</p>` : "");
+      const fsvg = c.figure && typeof c.figure.svg === "string" && /^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(c.figure.svg) ? c.figure.svg : "";
+      const fig = fsvg ? `<figure class="dg-fig"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(fsvg)}" alt="${esc(c.figure.caption || "说明图")}" loading="lazy">${c.figure.caption ? `<figcaption class="muted small">${esc(c.figure.caption)}</figcaption>` : ""}</figure>` : "";
       const lim = (Array.isArray(c.limits) ? c.limits : []).filter(Boolean);
       const limits = lim.length ? `<details class="dg-limits"><summary>缺点和局限（Claude 的分析，点开看）</summary><ul>${lim.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "";
       return `<section class="dg-card dg-classic" data-id="${esc(c.id || "")}"><div class="muted small"><span class="dg-tag">${esc([c.track, c.kind, c.topic].filter(Boolean).join(" · "))}</span></div>
         <div class="dg-title">${extLink(c.title, c.url)}</div><div class="muted small dg-meta">${meta}</div>
-        <p>${esc(c.one_line || "")}</p>${row("核心思想", c.idea)}${row("为什么重要", c.impact)}${row("和你的关系", c.relevance)}${row("怎么读", c.read_tip)}
+        <p>${esc(c.one_line || "")}</p>${row("核心思想", c.idea)}${row("为什么重要", c.impact)}${row("和你的关系", c.relevance)}${row("怎么读", c.read_tip)}${fig}
         <div class="dg-actions">${wantBtn(c.id)}</div>${limits}</section>`;
     }).join(""));
   }

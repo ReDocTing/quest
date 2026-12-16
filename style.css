@@ -219,6 +219,9 @@ rt { font-size: 0.55em; color: var(--muted); }
 .dg-sec.closed .dg-fold button { display: none; }
 .dg-meta a { color: var(--daily); }
 .dg-headline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dg-fig { margin: 10px 0 4px; }
+.dg-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.dg-fig figcaption { margin-top: 4px; }
 .dg-limits { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14px; }
 .dg-limits summary { cursor: pointer; color: var(--muted); user-select: none; }
 .dg-limits[open] summary { color: var(--gold); }
