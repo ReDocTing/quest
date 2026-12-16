@@ -219,6 +219,11 @@ rt { font-size: 0.55em; color: var(--muted); }
 .dg-sec.closed .dg-fold button { display: none; }
 .dg-meta a { color: var(--daily); }
 .dg-headline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dg-limits { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14px; }
+.dg-limits summary { cursor: pointer; color: var(--muted); user-select: none; }
+.dg-limits[open] summary { color: var(--gold); }
+.dg-limits ul { margin: 6px 0 0; padding-left: 1.2em; }
+.dg-limits li { margin: 4px 0; }
 .dg-classic p strong { color: var(--gold); font-weight: 600; }
 
 
