@@ -211,6 +211,16 @@ rt { font-size: 0.55em; color: var(--muted); }
 .dg-want { padding: 6px 12px; font-size: 14px; }
 .dg-want.on { background: var(--side); color: #0f1420; }
 .dg-empty { margin-top: 16px; }
+.dg-fold { cursor: pointer; user-select: none; }
+.dg-fold .caret { display: inline-block; width: 1em; transition: transform .15s; }
+.dg-sec.closed .dg-fold .caret { transform: rotate(-90deg); }
+.dg-sec.closed .sec-body { display: none; }
+.dg-count { margin-left: 8px; font-weight: 400; }
+.dg-sec.closed .dg-fold button { display: none; }
+.dg-meta a { color: var(--daily); }
+.dg-headline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dg-classic p strong { color: var(--gold); font-weight: 600; }
+
 
 /* 标签多了：可以横向滑动 */
 .tabs { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }

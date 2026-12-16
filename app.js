@@ -468,6 +468,16 @@ function saveWishlist() {
   scheduleWrite("wishlist.json.enc", () => wishlist, (remote) => { wishlist = mergeWish(remote, wishlist); });
 }
 
+// 每栏可以点标题收起 / 展开，状态记在 localStorage（quest.dgClosed）
+const DG_SECS = ["today", "news", "papers", "picks", "classics"];
+function dgClosed() { try { return JSON.parse(store.get("quest.dgClosed") || "{}") || {}; } catch { return {}; } }
+function dgSec(key, title, count, body, extra = "") {
+  const closed = !!dgClosed()[key];
+  return `<section class="dg-sec${closed ? " closed" : ""}" data-sec="${key}">
+    <h3 class="dg-h dg-fold" role="button" tabindex="0" aria-expanded="${!closed}"><span><span class="caret">▾</span>${title}${count != null ? `<span class="muted small dg-count">${count} 条</span>` : ""}</span>${extra}</h3>
+    <div class="sec-body">${body}</div></section>`;
+}
+
 async function renderDigest() {
   const box = $("digest-body");
   if (!index.digest || index.digest !== todayStr()) {
@@ -482,23 +492,27 @@ async function renderDigest() {
   const g = digestData;
   const expandAll = store.get("quest.paperExpand") === "1";
   const papers = g.papers || [];
+  const classics = Array.isArray(g.classics) ? g.classics : [];
   const tr = g.today_read && papers.find((p) => p.id === g.today_read.paper_id);
-  let h = `<div class="ja-head"><h2>每日资讯 ${esc(g.date || "")}（${esc(g.weekday || "")}）</h2><p class="muted small">阅读约 ${esc(g.reading_minutes || 10)} 分钟</p></div>`;
+  const shown = [];
+  const wantBtn = (id) => { const want = !!(wishlist.items[id] && wishlist.items[id].on); return `<button class="btn small-btn dg-want${want ? " on" : ""}">${want ? "✓ 想精读" : "想精读"}</button>`; };
+  let body = "";
   if (tr) {
-    h += `<section class="dg-card dg-today"><div class="day-label">今日一读</div><div class="dg-title">${extLink(tr.title, tr.url)}</div><p>${esc(g.today_read.reason || "")}</p></section>`;
+    shown.push("today");
+    body += dgSec("today", "今日一读", null, `<section class="dg-card dg-today"><div class="dg-title">${extLink(tr.title, tr.url)}</div><p>${esc(g.today_read.reason || "")}</p></section>`);
   }
   if ((g.news || []).length || g.news_note) {
-    h += `<h3 class="dg-h">昨日资讯${g.news_window ? `<span class="muted small">　${esc(g.news_window)}</span>` : ""}</h3>`;
-    h += (g.news || []).map((n) => `<section class="dg-card"><div class="dg-title">${esc(n.title)}${n.date ? `<span class="muted small">　${esc(n.date)}</span>` : ""}</div>
+    shown.push("news");
+    let b = (g.news || []).map((n) => `<section class="dg-card"><div class="dg-title">${esc(n.title)}${n.date ? `<span class="muted small">　${esc(n.date)}</span>` : ""}</div>
       <p>${esc(n.summary || "")}</p>${n.why ? `<p class="muted small">${esc(n.why)}</p>` : ""}
       <div class="dg-links">${(n.sources || []).map((s) => extLink(s.name || "来源", s.url)).join("　")}</div></section>`).join("");
-    if (g.news_note) h += `<p class="muted small">${esc(g.news_note)}</p>`;
+    if (g.news_note) b += `<p class="muted small">${esc(g.news_note)}</p>`;
+    body += dgSec("news", `昨日资讯${g.news_window ? `<span class="muted small">　${esc(g.news_window)}</span>` : ""}`, (g.news || []).length, b);
   }
   if (papers.length || g.papers_note) {
-    h += `<h3 class="dg-h">今日文献<button class="btn ghost small-btn" id="dg-expand-all">${expandAll ? "全部收起" : "全部展开"}</button></h3>`;
-    if (g.papers_note) h += `<p class="muted small">${esc(g.papers_note)}</p>`;
-    h += papers.map((p) => {
-      const want = !!(wishlist.items[p.id] && wishlist.items[p.id].on);
+    shown.push("papers");
+    let b = g.papers_note ? `<p class="muted small">${esc(g.papers_note)}</p>` : "";
+    b += papers.map((p) => {
       const meta = [
         `<span class="dg-stars">${"★".repeat(p.stars || 0)}${"☆".repeat(Math.max(0, 3 - (p.stars || 0)))}</span>`,
         p.setting ? esc(p.setting) : "",
@@ -510,15 +524,42 @@ async function renderDigest() {
         <div class="muted small dg-meta">${meta}</div>
         <p>${esc(p.one_line || "")}</p><p class="muted small">${esc(p.relevance || "")}</p>
         <div class="dg-more${expandAll ? "" : " hidden"}"><p><strong>问题</strong>　${esc(p.problem || "")}</p><p><strong>方法</strong>　${esc(p.method || "")}</p><p><strong>结果</strong>　${esc(p.result || "")}</p></div>
-        <div class="dg-actions"><button class="btn ghost small-btn dg-toggle">${expandAll ? "收起" : "展开"}</button>
-        <button class="btn small-btn dg-want${want ? " on" : ""}">${want ? "✓ 想精读" : "想精读"}</button></div></section>`;
+        <div class="dg-actions"><button class="btn ghost small-btn dg-toggle">${expandAll ? "收起" : "展开"}</button>${wantBtn(p.id)}</div></section>`;
     }).join("");
+    body += dgSec("papers", "今日文献", papers.length, b, `<button class="btn ghost small-btn" id="dg-expand-all">${expandAll ? "收起全部摘要" : "展开全部摘要"}</button>`);
   }
   if ((g.picks || []).length) {
-    h += `<h3 class="dg-h">方向相关</h3>` + g.picks.map((k) => `<section class="dg-card"><div class="muted small"><span class="dg-tag">${esc(k.kind || "其他")}</span>${k.date ? `　${esc(k.date)}` : ""}</div>
-      <div class="dg-title">${extLink(k.title, k.url)}</div><p>${esc(k.summary || "")}</p>${k.why ? `<p class="muted small">${esc(k.why)}</p>` : ""}</section>`).join("");
+    shown.push("picks");
+    body += dgSec("picks", "方向相关", g.picks.length, g.picks.map((k) => `<section class="dg-card"><div class="muted small"><span class="dg-tag">${esc(k.kind || "其他")}</span>${k.date ? `　${esc(k.date)}` : ""}</div>
+      <div class="dg-title">${extLink(k.title, k.url)}</div><p>${esc(k.summary || "")}</p>${k.why ? `<p class="muted small">${esc(k.why)}</p>` : ""}</section>`).join(""));
   }
-  box.innerHTML = h;
+  if (classics.length) {
+    shown.push("classics");
+    const order = (c) => (c.track === "本方向" ? 0 : 1);
+    body += dgSec("classics", "每日经典 / 热门", classics.length, [...classics].sort((a, b) => order(a) - order(b)).map((c) => {
+      const meta = [esc(c.authors || ""), c.year ? esc(c.year) : "", esc(c.venue || ""), c.code_url ? extLink("代码", c.code_url) : ""].filter(Boolean).join(" · ");
+      const row = (k, v) => (v ? `<p><strong>${k}</strong>　${esc(v)}</p>` : "");
+      return `<section class="dg-card dg-classic" data-id="${esc(c.id || "")}"><div class="muted small"><span class="dg-tag">${esc([c.track, c.kind, c.topic].filter(Boolean).join(" · "))}</span></div>
+        <div class="dg-title">${extLink(c.title, c.url)}</div><div class="muted small dg-meta">${meta}</div>
+        <p>${esc(c.one_line || "")}</p>${row("核心思想", c.idea)}${row("为什么重要", c.impact)}${row("和你的关系", c.relevance)}${row("怎么读", c.read_tip)}
+        <div class="dg-actions">${wantBtn(c.id)}</div></section>`;
+    }).join(""));
+  }
+  const anyOpen = shown.some((k) => !dgClosed()[k]);
+  box.innerHTML = `<div class="ja-head"><h2>每日资讯 ${esc(g.date || "")}（${esc(g.weekday || "")}）</h2><p class="muted small dg-headline"><span>阅读约 ${esc(g.reading_minutes || 10)} 分钟</span><button class="btn ghost small-btn" id="dg-fold-all">${anyOpen ? "全部收起" : "全部展开"}</button></p></div>` + body;
+  const foldAllBtn = $("dg-fold-all");
+  const syncFoldAll = () => { foldAllBtn.textContent = [...box.querySelectorAll(".dg-sec")].some((x) => !x.classList.contains("closed")) ? "全部收起" : "全部展开"; };
+  const setClosed = (sec, closed) => {
+    sec.classList.toggle("closed", closed); sec.querySelector(".dg-fold").setAttribute("aria-expanded", String(!closed));
+    const m = dgClosed(); if (closed) m[sec.dataset.sec] = true; else delete m[sec.dataset.sec];
+    store.set("quest.dgClosed", JSON.stringify(m));
+  };
+  box.querySelectorAll(".dg-fold").forEach((h) => {
+    const flip = (e) => { if (e.target.closest("button, a")) return; const sec = h.closest(".dg-sec"); setClosed(sec, !sec.classList.contains("closed")); syncFoldAll(); };
+    h.addEventListener("click", flip);
+    h.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(e); } });
+  });
+  foldAllBtn.addEventListener("click", () => { const close = foldAllBtn.textContent === "全部收起"; box.querySelectorAll(".dg-sec").forEach((x) => setClosed(x, close)); syncFoldAll(); });
   box.querySelectorAll(".dg-toggle").forEach((b) => b.addEventListener("click", () => {
     const more = b.closest(".dg-card").querySelector(".dg-more");
     more.classList.toggle("hidden"); b.textContent = more.classList.contains("hidden") ? "展开" : "收起";
@@ -526,7 +567,7 @@ async function renderDigest() {
   const all = $("dg-expand-all");
   if (all) all.addEventListener("click", () => { store.set("quest.paperExpand", expandAll ? "0" : "1"); renderDigest(); });
   box.querySelectorAll(".dg-want").forEach((b) => b.addEventListener("click", () => {
-    const id = b.closest(".dg-card").dataset.id; const p = papers.find((x) => x.id === id); if (!p) return;
+    const id = b.closest(".dg-card").dataset.id; const p = papers.find((x) => x.id === id) || classics.find((x) => x.id === id); if (!p) return;
     const on = !(wishlist.items[id] && wishlist.items[id].on);
     wishlist.items[id] = { id, title: p.title, url: p.url, from: g.date, on, at: new Date().toISOString() };
     b.classList.toggle("on", on); b.textContent = on ? "✓ 想精读" : "想精读";
