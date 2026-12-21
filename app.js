@@ -234,7 +234,9 @@ function render() {
   $("day-title").textContent = dayData.title || "今日任务";
   const motto = $("motto"); motto.classList.toggle("hidden", !dayData.motto); motto.textContent = dayData.motto || "";
   const banner = $("banner"); const t = todayStr();
-  if (day < t) { banner.textContent = `今天（${t}）的任务还没推送，下面是 ${day} 的任务，还可以继续勾选。`; banner.classList.remove("hidden"); }
+  const sealed = (index.archives || []).some((x) => x.date === day);
+  if (sealed) { banner.textContent = `补填 ${day}：这天已经封存了。勾完、写完补充后告诉 Claude，重新封存后金币才会算进去。`; banner.classList.remove("hidden"); }
+  else if (day < t) { banner.textContent = `今天（${t}）的任务还没推送，下面是 ${day} 的任务，还可以继续勾选。`; banner.classList.remove("hidden"); }
   else if (day > t) { banner.textContent = "这是提前推送的任务。"; banner.classList.remove("hidden"); }
   else banner.classList.add("hidden");
 
@@ -900,6 +902,8 @@ async function openDay() {
   const days = [...(index.days || [])].sort();
   const t = todayStr();
   day = days.includes(t) ? t : (days.filter((d) => d <= t).pop() || days[days.length - 1]);
+  const want = new URLSearchParams(location.search).get("day"); // 补填以前的日子：?day=2026-12-20
+  if (want && days.includes(want)) day = want;
   if (!day) { $("day-title").textContent = "还没有推送任务"; return; }
   dayData = await decryptJSON(await fetchText(`data/${day}.json.enc`));
   [state, wallet, wishlist] = await Promise.all([loadState(day), loadWallet(), loadWishlist()]);
