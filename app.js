@@ -765,7 +765,7 @@ function renderDiet(j) {
   // 7. 计划摄入、消耗明细（折叠）
   h += `<details class="dt-card"><summary>计划摄入 ${n(pl.total.kcal)} kcal${pl.training_day ? "（含训练日加餐）" : ""}</summary>${itemRows(pl.items, pl.total)}</details>`;
   h += `<details class="dt-card"><summary>消耗明细 ${n(ex.total)} kcal</summary><table class="dt-items">
-    <tr><td>基础代谢 ${n(ex.bmr)} × ${n(ex.base_factor, 1)}（日常生活和消化）</td><td class="n">${n(ex.base)}</td></tr>
+    <tr><td>基础代谢 ${n(ex.bmr)} × ${n(ex.base_factor, 2)}（日常生活和消化）</td><td class="n">${n(ex.base)}</td></tr>
     <tr><td>走路 ${n(ex.steps)} 步${ex.steps_estimated ? "（还没报步数，按计划算）" : ""}</td><td class="n">${n(ex.walk)}</td></tr>
     <tr><td>力量训练${pl.training_note ? ` <span class="muted">${esc(pl.training_note)}</span>` : ""}</td><td class="n">${n(ex.training_kcal)}</td></tr>
     <tr class="sum"><td>合计</td><td class="n">${n(ex.total)} kcal</td></tr></table></details>`;
